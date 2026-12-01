@@ -1,0 +1,32 @@
+$ opencode run --agent build --title a1b 'Create ticket.py in the current directory, Python 3.12, standard library only. A Ticket dataclass (id, title, priority), one custom exception InvalidTicketError, and functions create_ticket and change_priority that raise it on a blank title or an unknown priority. Type hints on every function. Add a main block that prints a valid ticket and catches one InvalidTicketError. Change no other file.'
+
+> build · big-pickle
+✗ ls -la; test -f ticket.py && echo "TICKET_EXISTS" || echo "NO_TICKET" failed
+Error: Permission denied: shell
+> build · big-pickle
+✱ Glob "*" 1 match
+> build · big-pickle
+→ Read task_store.py 
+> build · big-pickle
+← Write ticket.py
+Created file successfully: ticket.py
+> build · big-pickle
+Created `01-Code/python-essentials/ticket.py` and changed nothing else.
+
+What's in it:
+- `Ticket` dataclass with `id: int`, `title: str`, `priority: str`
+- `InvalidTicketError(ValueError)`
+- `create_ticket(ticket_id, title, priority="medium") -> Ticket` — raises on blank title or unknown priority
+- `change_priority(ticket, priority) -> Ticket` — raises on unknown priority, otherwise updates and returns the ticket
+- `main() -> None` prints a valid ticket, then catches one `InvalidTicketError` from a blank-title attempt
+
+Private helpers `_require_title` / `_require_priority` carry the validation and both have type hints; the allowed set is `low`, `medium`, `high` (priority input is trimmed and lowercased).
+
+One caveat: the shell tool was permission-denied in this session, so I could not run `python ticket.py` or `ruff check .` to show output. The file is written and ready; you can verify with:
+
+```bash
+uv run python ticket.py
+uv run ruff check ticket.py
+```
+
+The usage log in `02-Documentation/ai-usage-log.md` was not updated because you asked me to change no other file — say the word and I'll add the entry.
