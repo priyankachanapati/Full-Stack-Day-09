@@ -1,8 +1,10 @@
 """Application service for tickets."""
 
+import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from types import MappingProxyType
 from uuid import uuid4
 
 from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
@@ -11,12 +13,14 @@ from ticket_service.repository import TicketRepository
 
 Clock = Callable[[], datetime]
 
-ALLOWED_TRANSITIONS: dict[Status, frozenset[Status]] = {
-    Status.OPEN: frozenset({Status.IN_PROGRESS, Status.CLOSED}),
-    Status.IN_PROGRESS: frozenset({Status.OPEN, Status.RESOLVED}),
-    Status.RESOLVED: frozenset({Status.IN_PROGRESS, Status.CLOSED}),
-    Status.CLOSED: frozenset(),
-}
+ALLOWED_TRANSITIONS = MappingProxyType(
+    {
+        Status.OPEN: frozenset({Status.IN_PROGRESS, Status.CLOSED}),
+        Status.IN_PROGRESS: frozenset({Status.OPEN, Status.RESOLVED}),
+        Status.RESOLVED: frozenset({Status.IN_PROGRESS, Status.CLOSED}),
+        Status.CLOSED: frozenset(),
+    }
+)
 
 
 class TicketService:
@@ -49,7 +53,7 @@ class TicketService:
         priority: Priority | str = Priority.MEDIUM,
     ) -> Ticket:
         """Create and persist a new open ticket with a single clock read."""
-        if not title.strip():
+        if all(char.isspace() or unicodedata.category(char) == "Cf" for char in title):
             raise ValidationError("Ticket title cannot be blank")
 
         target_priority = self._coerce_priority(priority)

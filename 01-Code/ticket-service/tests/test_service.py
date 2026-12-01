@@ -8,7 +8,7 @@ from conftest import FakeClock, make_ticket
 from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
 from ticket_service.models import Priority, Status
 from ticket_service.repository import InMemoryTicketRepository
-from ticket_service.service import TicketService
+from ticket_service.service import ALLOWED_TRANSITIONS, TicketService
 
 
 def test_create_ticket_sets_defaults(
@@ -36,7 +36,7 @@ def test_create_ticket_uses_provided_priority(
     assert service.create_ticket("Fix login", "", priority).priority is Priority.HIGH
 
 
-@pytest.mark.parametrize("title", ["", " ", "\n\t"])
+@pytest.mark.parametrize("title", ["", " ", "\n\t", "\u200b", "\ufeff", "\u200d"])
 def test_create_ticket_rejects_blank_title(
     service: TicketService,
     repository: InMemoryTicketRepository,
@@ -51,12 +51,15 @@ def test_create_ticket_rejects_blank_title(
 
 
 def test_create_ticket_rejects_unknown_priority(
-    service: TicketService, repository: InMemoryTicketRepository
+    service: TicketService,
+    repository: InMemoryTicketRepository,
+    clock: FakeClock,
 ) -> None:
     with pytest.raises(ValidationError):
         service.create_ticket("Fix login", "", "urgent")
 
     assert repository.list_all() == []
+    assert clock.calls == 0
 
 
 def test_create_ticket_is_persisted(
@@ -195,6 +198,19 @@ def test_filter_rejects_unknown_status_or_priority(
         service.filter_tickets(**filters)
 
 
+def test_filter_accepts_valid_status_and_priority_strings(
+    repository: InMemoryTicketRepository, service: TicketService, now: datetime
+) -> None:
+    match = make_ticket("match", now, status=Status.OPEN, priority=Priority.HIGH)
+    other = make_ticket("other", now, status=Status.CLOSED, priority=Priority.LOW)
+    repository.add(match)
+    repository.add(other)
+
+    assert service.filter_tickets(status="open") == [match]
+    assert service.filter_tickets(priority="high") == [match]
+    assert service.filter_tickets(status="open", priority="high") == [match]
+
+
 @pytest.mark.parametrize(
     ("current", "target"),
     [
@@ -271,6 +287,16 @@ def test_update_status_missing_ticket_raises_ticket_not_found(
     assert clock.calls == 0
 
 
+def test_update_status_missing_ticket_with_invalid_status_raises_not_found(
+    service: TicketService, clock: FakeClock
+) -> None:
+    with pytest.raises(TicketNotFound) as exc_info:
+        service.update_status("missing", "bogus")
+
+    assert exc_info.value.ticket_id == "missing"
+    assert clock.calls == 0
+
+
 def test_update_status_rejects_unknown_status(
     repository: InMemoryTicketRepository,
     service: TicketService,
@@ -300,9 +326,22 @@ def test_update_status_updates_timestamp_only(
     updated = service.update_status(ticket.id, Status.IN_PROGRESS)
 
     assert clock.calls == 1
+    assert updated.id == ticket.id
+    assert updated.title == ticket.title
+    assert updated.description == ticket.description
+    assert updated.priority == ticket.priority
     assert updated.created_at == now
     assert updated.updated_at == now + timedelta(minutes=5)
     assert repository.get(ticket.id) == updated
+
+
+def test_allowed_transitions_cannot_be_modified() -> None:
+    original = ALLOWED_TRANSITIONS[Status.OPEN]
+
+    with pytest.raises(TypeError):
+        ALLOWED_TRANSITIONS[Status.OPEN] = frozenset({Status.CLOSED})
+
+    assert ALLOWED_TRANSITIONS[Status.OPEN] is original
 
 
 def test_update_status_accepts_status_value_string(
