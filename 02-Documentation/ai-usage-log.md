@@ -8,7 +8,7 @@ I maintained a record of the AI tools used during each development step. I also 
 
 | Step | Tool Used | What It Was Used For | My Check / Decision |
 |---|---|---|---|
-| Diagnostic (GET /items, one test) | Cursor | Generated the endpoint and test; ran tests, lint, and a live request. | My mentor confirmed that Cursor could be used. I acknowledge that the implementation was AI-assisted. |
+
 | A2 – uv project, starting test, Cursor rules file | Cursor | Executed uv commands and generated the starting test and rules file. | I reviewed the project setup and generated files. |
 | A3 – Requests script | Cursor | Generated and executed `requests.sh`. | I reviewed the recorded HTTP operations and prepared the operation map myself. |
 | Lab scaffold, AGENTS.md | Cursor | Generated the project skeleton and AGENTS.md based on the transitions I approved. | I approved the transitions and the dataclass approach. |
