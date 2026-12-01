@@ -1,0 +1,110 @@
+$ opencode run --agent plan --title a4edit 'Plan a three-file change. Add config.py with a frozen Settings dataclass (app_name default "fs-api") and load_settings() that reads FS_API_NAME from the environment. Add utils.py with build_greeting(name: str) -> str returning "Hello from <name>!". Wire both into main.py. The output with no environment variable must stay "Hello from fs-api!". Change only config.py, utils.py and main.py. Plan only. Plan edit I decided on: an empty FS_API_NAME must fall back to fs-api, the same as when it is not set.'
+
+> plan · big-pickle
+I’ll inspect the current `fs-api` files and project conventions, then present an implementation plan only—no files will be changed.
+✱ Glob "**/*" in . · 9 matches
+✱ Glob "**/AGENTS.md" in /Users/vamsi/day9-opencode · 2 matches
+> plan · big-pickle
+→ Read pyproject.toml 
+→ Read main.py 
+→ Read tests/test_main.py 
+→ Read README.md 
+→ Read /Users/vamsi/day9-opencode/AGENTS.md 
+> plan · big-pickle
+## Plan: three-file change in `01-Code/fs-api`
+
+No files have been changed. I read the workspace `AGENTS.md`; there is no `fs-api`-specific `AGENTS.md`.
+
+### Scope
+
+Only these files will be touched:
+
+1. `01-Code/fs-api/config.py` — new
+2. `01-Code/fs-api/utils.py` — new
+3. `01-Code/fs-api/main.py` — edit
+
+No new dependencies. Standard library only: `dataclasses` and `os`.
+
+### `config.py`
+
+Add:
+
+- A module constant for the default name: `"fs-api"`.
+- A frozen dataclass:
+
+```python
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = DEFAULT_APP_NAME
+```
+
+- A typed `load_settings() -> Settings` function that reads `FS_API_NAME` from the environment.
+- Your decided edge case: if `FS_API_NAME` is unset **or empty (`""`)**, use `"fs-api"`. A non-empty value is used as-is.
+
+Implementation shape:
+
+```python
+app_name = os.getenv("FS_API_NAME", "") or DEFAULT_APP_NAME
+return Settings(app_name=app_name)
+```
+
+### `utils.py`
+
+Add a typed helper:
+
+```python
+def build_greeting(name: str) -> str:
+    return f"Hello from {name}!"
+```
+
+### `main.py`
+
+Wire the two modules together:
+
+```python
+from config import load_settings
+from utils import build_greeting
+
+
+def main() -> None:
+    settings = load_settings()
+    print(build_greeting(settings.app_name))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+This preserves the default behavior: with `FS_API_NAME` unset or empty, output remains exactly:
+
+```text
+Hello from fs-api!
+```
+
+### Verification after implementation
+
+From `01-Code/fs-api`, run and show output for:
+
+```bash
+uv run pytest
+uv run ruff check .
+env -u FS_API_NAME uv run main.py
+FS_API_NAME= uv run main.py
+FS_API_NAME=custom-name uv run main.py
+```
+
+Expected manual outputs:
+
+```text
+Hello from fs-api!
+Hello from fs-api!
+Hello from custom-name!
+```
+
+I will not weaken or change `tests/test_main.py`; the existing default-greeting test should continue to pass unchanged.
+
+### Scope note
+
+The workspace working agreement asks for AI usage to be recorded in `02-Documentation/ai-usage-log.md`, but your explicit instruction is to change only three files. I will follow your scope and skip that log unless you approve adding it.
+
+Ready to apply when you switch out of Plan mode / to an implementation agent.
