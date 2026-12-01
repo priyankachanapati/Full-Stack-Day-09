@@ -22,7 +22,7 @@ c675a82 Activity 3: recorded HTTP requests
 > plan · big-pickle
 $ cd /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api && git show HEAD
 commit 65f31d7e3ec403ba4c73fb344c71161e2ba52be5
-Author: priyankachanapati <Priyanka.chanapati@gmail.com>
+Author: priyankachanapati <email redacted>
 Date:   Tue Dec 1 16:09:08 2026 +0530
 
     Activity 5: same change made with OpenCode
