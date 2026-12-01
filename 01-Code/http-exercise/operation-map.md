@@ -10,11 +10,10 @@ Requests I recorded (from `03-Evidence/a3/01-http-requests.txt`):
 
 Six ticket operations (my answers):
 
-| Operation | Method | Path | Status |
-|---|---|---|---|
-| Create a ticket | | | |
-| List tickets | | | |
-| Read a ticket that does not exist | | | |
-| Change only the status | | | |
-| Delete a ticket | | | |
-| Create with an invalid body | | | |
+Operation	Method	Path	Expected Status
+Create a ticket	POST	/tickets	201 Created
+List tickets	GET	/tickets	200 OK
+Read a ticket that does not exist	GET	/tickets/9999	404 Not Found
+Change only the status	PATCH	/tickets/1	200 OK
+Delete a ticket	DELETE	/tickets/1	204 No Content
+Create with an invalid body	POST	/tickets	422 Unprocessable Entity
