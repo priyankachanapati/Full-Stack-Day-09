@@ -1,0 +1,63 @@
+$ opencode run -c --agent build -m opencode/big-pickle "Apply the plan exactly. Change no other file. Run the tests and lint."
+
+> build · big-pickle
+I'll apply the three-file change exactly as planned, then run the tests and lint.
+← Write utils.py
+Created file successfully: utils.py
+← Write config.py
+Created file successfully: config.py
+← Edit main.py
+Index: main.py
+===================================================================
+--- main.py
++++ main.py
+@@ -1,6 +1,11 @@
+-def main():
+-    print("Hello from fs-api!")
++from config import load_settings
++from utils import build_greeting
+ 
+ 
++def main() -> None:
++    settings = load_settings()
++    print(build_greeting(settings.app_name))
++
++
+ if __name__ == "__main__":
+     main()
+
+> build · big-pickle
+$ uv run pytest
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+Installed 20 packages in 36ms
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 1 item
+
+tests/test_main.py .                                                     [100%]
+
+============================== 1 passed in 0.01s ===============================
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+$ git status --short
+M main.py
+?? config.py
+?? utils.py
+> build · big-pickle
+Applied the plan to exactly three files:
+
+- Added `config.py` with frozen `Settings` and `load_settings()` reading `FS_API_NAME`.
+- Added `utils.py` with `build_greeting(name: str) -> str`.
+- Updated `main.py` to use both helpers.
+
+Verification:
+
+- `uv run pytest` — 1 passed.
+- `uv run ruff check .` — all checks passed.
+- `git status` shows only `main.py`, `config.py`, and `utils.py`.

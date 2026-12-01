@@ -1,0 +1,24 @@
+$ opencode run "/init"   # run in the real folder; session output, colour codes removed, directory listings cut
+no tests ran in 0.01s
+All checks passed!
+> build · big-pickle
+← Write /Users/vamsi/Documents/Full-Stack-Training/Day-09-FS01/AGENTS.md
+Created file successfully: ../../AGENTS.md
+> build · big-pickle
+$ cd /Users/vamsi/Documents/Full-Stack-Training/Day-09-FS01 && ls -l AGENTS.md && git status --short
+-rw-r--r--@ 1 vamsi  staff  2865  1 Dec 16:07 AGENTS.md
+?? AGENTS.md
+> build · big-pickle
+Done — I analyzed the repository and wrote `AGENTS.md` at the git root (`Day-09-FS01/AGENTS.md`), so OpenCode now loads repo-specific guidance for every session in this project.
+
+**What it covers**
+- **Layout** – the four code projects (`python-essentials`, `fs-api`, `http-exercise`, `ticket-service`) plus docs/evidence/submission folders.
+- **Commands** – verified by running them before writing:
+  - fs-api: `uv run pytest` → 1 passed, `uv run ruff check .` → clean.
+  - ticket-service: lint clean, but no tests yet, so the documented `--cov-fail-under=80` gate currently fails — noted explicitly.
+- **Conventions** – Python 3.12/uv/pytest/ruff, line length 100, `E,F,W,I,B,UP`, type hints, stdlib-only runtime.
+- **Lab rules** – aligns with the existing `01-Code/ticket-service/AGENTS.md` (plan first, Protocol boundary, status transitions, injected clock, no test weakening).
+- **Working agreement** – test/lint before done, AI-usage log, first-person docs, no secrets or fabricated evidence.
+- It defers workspace-wide policy (voice, evidence, git) to `../CLAUDE.md` instead of duplicating it.
+
+`AGENTS.md` is currently untracked. Want me to commit it (`git add AGENTS.md && git commit -m "Add repo-level AGENTS.md"`)?
