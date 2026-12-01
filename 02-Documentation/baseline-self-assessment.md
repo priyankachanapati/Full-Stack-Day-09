@@ -17,5 +17,4 @@ curriculum lists as critical (at least 3 at the final assessment).
 | Official requirement (row 93) | Evidence | Status |
 |---|---|---|
 | Self-rate each role-specific competency (0–5) | this file | done; entry in the LMS is pending |
-| 15-minute diagnostic: GET /items from a list, one test | `01-Code/diagnostic/`, `03-Evidence/01-diagnostic-test-and-endpoint.png` | done, Claude-assisted after my mentor confirmed Claude could be used; not implemented independently; not timed; not handed in yet |
 | Track lead rates from evidence | LMS | pending |
