@@ -1,0 +1,8 @@
+[1m$ uv run --no-project --python 3.12 python task_store.py[0m
+Task(id=1, title='Write report', done=False)
+Task(id=2, title='Review notes', done=True)
+
+[1m$ uv run --no-project --python 3.12 python ticket.py[0m
+Ticket(id=1, title='Fix login bug', priority='high')
+Rejected invalid ticket: Ticket title must not be blank.
+
