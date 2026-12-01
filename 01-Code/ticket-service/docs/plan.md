@@ -1,6 +1,6 @@
-# Lab plan (proposed with OpenCode 2.3.2, opencode/big-pickle, plan agent)
+# Lab plan (written with OpenCode 2.3.2, opencode/big-pickle, plan agent)
 
-Status: PROPOSED – not approved yet. No service code has been written.
+Status: APPROVED by me on 2026-12-01 as written (frozen Ticket; text values converted to enums).
 
 ## Files to create
 
