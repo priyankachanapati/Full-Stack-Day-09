@@ -19,3 +19,6 @@ I record the tool used for each step. Accept/reject decisions are added only whe
 - A5 ran before A1 and A4, which need my Cursor sign-in. Its branch starts at `a4-start`, so the result doesn't depend on them.
 - OpenCode was run non-interactively from the command line, not in its terminal interface, desktop app or VS Code.
 - The `/init` session ignored my permission settings and loaded workspace notes from the parent folder. Later sessions used an isolated clone and a private server, where a denied command was confirmed to be blocked.
+- A5 and the lab plan were produced by OpenCode started through Claude Code, not operated by me. They are assisted runs. My own A5 run in the OpenCode terminal and my lab-plan approval are still pending.
+- A5 and the lab plan ran before my diagnostic, which differs from the planned order.
+- The author email in `03-Evidence/a5/03-review-diff.txt` was redacted after capture; nothing else in that log was changed.
