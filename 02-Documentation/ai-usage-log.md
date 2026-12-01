@@ -4,6 +4,7 @@ I record the tool used for each step. Accept/reject decisions are added only whe
 
 | Step | Tool | What it was used for | My check / decision |
 |---|---|---|---|
+| Diagnostic (GET /items, one test) | Claude Code | wrote the endpoint and test; ran tests, lint and a live request | my mentor confirmed Claude could be used; I don't claim independent work |
 | A2 uv project, starting test, Cursor rules file | Claude Code | ran the uv commands; wrote the starting test and rules | pending |
 | A3 requests script | Claude Code | wrote and ran `requests.sh` | pending: operation map is mine |
 | Lab scaffold, AGENTS.md | Claude Code | project skeleton and AGENTS.md from the transitions I approved | transitions and dataclass choice approved |
@@ -20,5 +21,5 @@ I record the tool used for each step. Accept/reject decisions are added only whe
 - OpenCode was run non-interactively from the command line, not in its terminal interface, desktop app or VS Code.
 - The `/init` session ignored my permission settings and loaded workspace notes from the parent folder. Later sessions used an isolated clone and a private server, where a denied command was confirmed to be blocked.
 - A5 and the lab plan were produced by OpenCode started through Claude Code, not operated by me. They are assisted runs. My own A5 run in the OpenCode terminal and my lab-plan approval are still pending.
-- A5 and the lab plan ran before my diagnostic, which differs from the planned order.
+- The first A5 run and the lab plan ran before the diagnostic, which differs from the planned order.
 - The author email in `03-Evidence/a5/03-review-diff.txt` was redacted after capture; nothing else in that log was changed.

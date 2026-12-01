@@ -2,7 +2,8 @@
 
 | Part | Folder | Status |
 |---|---|---|
-| Baseline | `02-Documentation/baseline-self-assessment.md` | self-ratings recorded; diagnostic pending |
+| Baseline | `02-Documentation/baseline-self-assessment.md` | self-ratings recorded |
+| Diagnostic | `01-Code/diagnostic/` | done, Claude-assisted with my mentor's confirmation |
 | A1 Python essentials | `01-Code/python-essentials/` | pending |
 | A2 uv project | `01-Code/fs-api/` | set up, runs |
 | A3 HTTP requests | `01-Code/http-exercise/` | requests recorded; operation map pending |

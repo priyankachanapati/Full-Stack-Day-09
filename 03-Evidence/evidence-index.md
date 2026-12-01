@@ -9,3 +9,4 @@
 | a5/01-plan.txt, 02-build.txt | A5 plan and build sessions (OpenCode, assisted run) | live |
 | a5/03-review-diff.txt | custom command on the branch's last commit; author email redacted | live |
 | lab/00-opencode-plan-session.txt | lab plan session, no code written | live |
+| 01-diagnostic-test-and-endpoint.png, .txt | diagnostic: test, lint and live GET /items (Claude-assisted); the runbook gave no name for this file | live |
