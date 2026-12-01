@@ -13,5 +13,7 @@
 
 `opencode-task-own` follows the runbook's branch name; I did not operate that session myself. The reviewed A5 diff is the one on that branch.
 
+Document: https://docs.google.com/document/d/1ULxYghNjQy5YHaazjv9lMPwEL7cLHv8uIBDBkdBLNFE/edit (private)
+
 Evidence: `03-Evidence/evidence-index.md`. AI tools used per step: `02-Documentation/ai-usage-log.md`.
 Requires Python 3.12 and uv; each project README lists its commands.
