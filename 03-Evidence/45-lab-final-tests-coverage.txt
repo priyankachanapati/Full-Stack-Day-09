@@ -1,7 +1,7 @@
 $ uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
-rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+rootdir: /Users/vamsi/Documents/Full-Stack-Training/Day-09-FS01/01-Code/ticket-service
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-7.1.0
@@ -24,7 +24,7 @@ src/ticket_service/service.py         54      0   100%
 ----------------------------------------------------------------
 TOTAL                                110      0   100%
 Required test coverage of 80% reached. Total coverage: 100.00%
-============================== 57 passed in 0.06s ==============================
+============================== 57 passed in 0.05s ==============================
 
 $ uv run ruff check .
 All checks passed!

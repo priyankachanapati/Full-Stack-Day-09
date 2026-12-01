@@ -1,0 +1,31 @@
+$ opencode run --agent plan --title a5own 'Plan a three-file change. Add config.py with a frozen Settings dataclass (app_name default "fs-api") and load_settings() that reads FS_API_NAME from the environment. Add utils.py with build_greeting(name: str) -> str returning "Hello from <name>!". Wire both into main.py. The output with no environment variable must stay "Hello from fs-api!". Change only config.py, utils.py and main.py. Plan only.'
+
+> plan · big-pickle
+→ Read main.py 
+→ Read .cursor/rules/python.mdc 
+✱ Glob "{config.py,utils.py,tests/**,pyproject.toml}" in . · 2 matches
+> plan · big-pickle
+→ Read pyproject.toml 
+→ Read tests/test_main.py 
+> plan · big-pickle
+Plan (no files changed):
+
+1. **Create `config.py`**
+   - Add `from dataclasses import dataclass` and `import os`.
+   - Define `@dataclass(frozen=True)` `Settings` with `app_name: str = "fs-api"`.
+   - Add `load_settings() -> Settings`, reading `FS_API_NAME` from `os.environ` with `"fs-api"` as the fallback when the variable is unset. Explicit values, including empty strings, are preserved.
+
+2. **Create `utils.py`**
+   - Add `build_greeting(name: str) -> str`.
+   - Return exactly `"Hello from <name>!"` using an f-string.
+
+3. **Update `main.py`**
+   - Import `load_settings` from `config` and `build_greeting` from `utils`.
+   - Change `main()` to `main() -> None` and print `build_greeting(load_settings().app_name)`.
+   - Keep the `if __name__ == "__main__":` guard unchanged.
+
+**Scope:** Only `config.py`, `utils.py`, and `main.py`. No test or config-file changes. The existing default-output test should pass unchanged.
+
+**Validation after implementation:** `uv run pytest`, `uv run ruff check .`, and optionally verify `env -u FS_API_NAME uv run main.py` still prints `Hello from fs-api!` plus an `FS_API_NAME` override case.
+
+Approve the plan, then switch to an implementation agent; I’ll stay in Plan mode and won’t modify files.
