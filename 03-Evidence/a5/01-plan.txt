@@ -1,0 +1,35 @@
+$ opencode run --agent plan -m opencode/big-pickle "Plan a three-file change. Add config.py with a frozen Settings dataclass (app_name default "fs-api") and load_settings() that reads FS_API_NAME from the environment. Add utils.py with build_greeting(name: str) -> str returning "Hello from <name>!". Wire both into main.py. The output with no environment variable must stay "Hello from fs-api!". Change only config.py, utils.py and main.py. Plan only."
+
+> plan · big-pickle
+I'll inspect the current code first so the plan matches what's actually there.
+→ Read . 
+✱ Glob "**/*.py" in . · 2 matches
+> plan · big-pickle
+→ Read main.py 
+→ Read tests/test_main.py 
+→ Read pyproject.toml 
+→ Read README.md 
+> plan · big-pickle
+✱ Glob ".cursor/**" in . · 1 match
+> plan · big-pickle
+→ Read .cursor/rules/python.mdc 
+> plan · big-pickle
+## Plan
+
+1. **`config.py`** (new)
+   - Import `dataclass` and `os`.
+   - Define `@dataclass(frozen=True)` `Settings` with `app_name: str = "fs-api"`.
+   - Define `load_settings() -> Settings`, returning `Settings(app_name=os.environ.get("FS_API_NAME", "fs-api"))`.
+
+2. **`utils.py`** (new)
+   - Define `build_greeting(name: str) -> str` returning `f"Hello from {name}!"`.
+
+3. **`main.py`** (modify)
+   - Import `load_settings` and `build_greeting`.
+   - Change `main` to `main() -> None`, load settings, and print `build_greeting(settings.app_name)`.
+
+With no `FS_API_NAME` set, output remains exactly `Hello from fs-api!`. If the variable is set, its value is used as the name; an empty value would produce `Hello from !`.
+
+No other files, including `tests/test_main.py`, will change. Verification after implementation: `uv run pytest`, `uv run ruff check .`, and optionally `FS_API_NAME=custom uv run main.py`.
+
+No changes made yet — switch agents to implement.

@@ -1,0 +1,122 @@
+$ opencode run --agent plan "/review-diff"
+
+> plan · big-pickle
+$ ls -la /Users/vamsi/.opencode/command 2>/dev/null; ls -la /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/.opencode/command 2>/dev/null; ls -la /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api/.opencode/command 2>/dev/null
+total 8
+drwxr-xr-x  3 vamsi  wheel   96  1 Dec 16:09 .
+drwxr-xr-x  3 vamsi  wheel   96  1 Dec 16:09 ..
+-rw-r--r--  1 vamsi  wheel  191  1 Dec 16:09 review-diff.md
+$ cd /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api && git status && git log --oneline -5
+On branch opencode-task
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.opencode/
+
+nothing added to commit but untracked files present (use "git add" to track)
+65f31d7 Activity 5: same change made with OpenCode
+7477794 Lab: project scaffold and AGENTS.md
+c675a82 Activity 3: recorded HTTP requests
+9019bf0 Activity 2: fs-api uv project with starting test and Cursor rules
+> plan · big-pickle
+→ Read .opencode/command/review-diff.md 
+> plan · big-pickle
+$ cd /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api && git show HEAD
+commit 65f31d7e3ec403ba4c73fb344c71161e2ba52be5
+Author: priyankachanapati <Priyanka.chanapati@gmail.com>
+Date:   Tue Dec 1 16:09:08 2026 +0530
+
+    Activity 5: same change made with OpenCode
+
+diff --git a/01-Code/fs-api/config.py b/01-Code/fs-api/config.py
+new file mode 100644
+index 0000000..5e21e22
+--- /dev/null
++++ b/01-Code/fs-api/config.py
+@@ -0,0 +1,11 @@
++import os
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class Settings:
++    app_name: str = "fs-api"
++
++
++def load_settings() -> Settings:
++    return Settings(app_name=os.environ.get("FS_API_NAME", "fs-api"))
+diff --git a/01-Code/fs-api/main.py b/01-Code/fs-api/main.py
+index b3d499b..f5545de 100644
+--- a/01-Code/fs-api/main.py
++++ b/01-Code/fs-api/main.py
+@@ -1,5 +1,10 @@
+-def main():
+-    print("Hello from fs-api!")
++from config import load_settings
++from utils import build_greeting
++
++
++def main() -> None:
++    settings = load_settings()
++    print(build_greeting(settings.app_name))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/01-Code/fs-api/utils.py b/01-Code/fs-api/utils.py
+new file mode 100644
+index 0000000..b947821
+--- /dev/null
++++ b/01-Code/fs-api/utils.py
+@@ -0,0 +1,2 @@
++def build_greeting(name: str) -> str:
++    return f"Hello from {name}!"
+> plan · big-pickle
+✗ cd /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api && find . -path ./.git -prune -o -type f -print | sort failed
+Error: Permission denied: shell
+> plan · big-pickle
+✱ Glob "**/*" in . · 11 matches
+> plan · big-pickle
+→ Read pyproject.toml 
+→ Read tests/test_main.py 
+→ Read README.md 
+> plan · big-pickle
+✱ Glob "**/{AGENTS.md,.cursor/**/*.mdc,.cursorrules}" in /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso · 1 match
+> plan · big-pickle
+✱ Glob "**/*" in . · 100 matches
+> plan · big-pickle
+→ Read .cursor/rules/python.mdc 
+> plan · big-pickle
+$ cd /private/tmp/claude-501/-Users-vamsi-Documents/7459a8fa-957d-444f-b017-db53b58d35ad/scratchpad/iso/01-Code/fs-api && uv run pytest -q && uv run ruff check .
+.                                                                        [100%]
+1 passed in 0.00s
+All checks passed!
+> plan · big-pickle
+Reviewed `git show HEAD` (`65f31d7` — "Activity 5: same change made with OpenCode"). No files edited.
+
+## Bugs
+
+- **No functional bugs found.** The code runs correctly; `uv run pytest` passes (1 test) and `uv run ruff check .` passes.
+- Minor edge case: `load_settings()` uses `os.environ.get("FS_API_NAME", "fs-api")`, so if `FS_API_NAME` is set to an empty string, it produces `Hello from !`. Consider `os.environ.get("FS_API_NAME") or "fs-api"` if empty should fall back to the default.
+- Minor: `main.py` uses flat imports (`from config import ...`). This works when running from the project root (and pytest's `pythonpath = ["."]`), but would break if the project is ever imported as a package. Not a bug for the current script-style layout.
+
+## Missing type hints
+
+- **None.** All functions/fields in the commit are fully annotated:
+  - `config.py`: `app_name: str`, `load_settings() -> Settings`
+  - `utils.py`: `build_greeting(name: str) -> str`
+  - `main.py`: `main() -> None`
+
+## Missing tests
+
+- No tests were added in this commit for the new modules:
+  - `load_settings()` env-var override (`FS_API_NAME`) and default fallback.
+  - `build_greeting()` with a custom name.
+- `tests/test_main.py` still only covers the default greeting. Per the project rule in `.cursor/rules/python.mdc`, tests should not be edited to force a pass — new tests should be added instead.
+- No test asserts the empty-string edge case above.
+
+## Files changed outside `config.py`, `utils.py`, `main.py`
+
+- **None in the commit.** The diff touches exactly:
+  - `config.py` (new)
+  - `main.py` (modified)
+  - `utils.py` (new)
+- Note: `.opencode/` is currently untracked in the working tree but is **not** part of this commit.
