@@ -1,0 +1,41 @@
+$ opencode run --agent plan --title a4 'Plan a three-file change. Add config.py with a frozen Settings dataclass (app_name default "fs-api") and load_settings() that reads FS_API_NAME from the environment. Add utils.py with build_greeting(name: str) -> str returning "Hello from <name>!". Wire both into main.py. The output with no environment variable must stay "Hello from fs-api!". Change only config.py, utils.py and main.py. Plan only.'
+
+> plan · big-pickle
+I'll inspect the current files before drafting the plan.
+✗ Read AGENTS.md failed
+Error: File not found: /Users/vamsi/day9-opencode/01-Code/fs-api/AGENTS.md
+→ Read main.py 
+✱ Glob "**/*" in . · 5 matches
+> plan · big-pickle
+→ Read README.md 
+→ Read tests/test_main.py 
+→ Read pyproject.toml 
+> plan · big-pickle
+→ Read /Users/vamsi/day9-opencode/02-Documentation/ai-usage-log.md 
+$ git status --short
+(no output)
+> plan · big-pickle
+## Plan (planning only — no files changed)
+
+**Scope:** exactly three files in `01-Code/fs-api/`.
+
+| File | Change |
+|---|---|
+| `config.py` (new) | Standard-library only: `import os`, `from dataclasses import dataclass`. Define `@dataclass(frozen=True) class Settings` with `app_name: str = "fs-api"`. Define `load_settings() -> Settings` returning `Settings(app_name=os.getenv("FS_API_NAME", "fs-api"))`. Add a short docstring to `load_settings()` explaining the env fallback. |
+| `utils.py` (new) | Define `build_greeting(name: str) -> str` returning `f"Hello from {name}!"`. Short docstring only if needed; type hints on the function. |
+| `main.py` (edit) | Import `load_settings` and `build_greeting`, change `main()` to `main() -> None`, call `settings = load_settings()` then `print(build_greeting(settings.app_name))`. Leave the `if __name__ == "__main__":` guard unchanged. |
+
+**Behaviour decisions**
+- `FS_API_NAME` unset → `Settings(app_name="fs-api")` → output stays exactly `Hello from fs-api!\n`.
+- `FS_API_NAME=demo` → `Hello from demo!\n`.
+- Explicit empty value (`FS_API_NAME=`) is treated as a real value under `os.getenv(..., "fs-api")`, producing `Hello from !\n`. If you want empty to fall back to `fs-api` instead, say so and I'll use `os.getenv("FS_API_NAME") or "fs-api"` in the plan.
+
+**Verification commands to run after implementation**
+- `uv run pytest` — existing `tests/test_main.py` must pass unchanged.
+- `uv run ruff check .` — line length 100, import order, `E,F,W,I,B,UP`.
+- `env -u FS_API_NAME uv run main.py` → `Hello from fs-api!`.
+- `FS_API_NAME=demo uv run main.py` → `Hello from demo!`.
+
+**Constraint note:** the repo's working agreement asks for an entry in `02-Documentation/ai-usage-log.md`, but your "change only these three files" instruction takes precedence, so I won't touch that file during implementation. There is already an "A5 three-file change" row in the log; you can decide whether it needs updating.
+
+I'm still in Plan mode, so I haven't created a plan file or edited anything. Switch to a build agent when you want me to implement this.
