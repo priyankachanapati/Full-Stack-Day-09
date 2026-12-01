@@ -1,0 +1,103 @@
+$ opencode run --agent plan --title review /review-diff
+
+> plan · big-pickle
+I'll look for what `/review-diff` refers to and inspect the current diff before proposing a plan.
+✱ Glob "**/*review*" 1 match
+✱ Glob "**/commands/**" 0 matches
+$ git status --short && git diff --stat && git diff
+?? .opencode/
+?? AGENTS.md
+?? ../../03-Evidence/30-a5-init.png
+?? ../../03-Evidence/31-a5-plan.png
+?? ../../03-Evidence/32-a5-diff.png
+> plan · big-pickle
+→ Read .opencode/command/review-diff.md 
+> plan · big-pickle
+✗ git log --oneline -5 failed
+Error: Permission denied: shell
+$ git show HEAD
+commit e7837650dcb52e1f962854fbc9b87317104cd594
+Author: priyankachanapati <211194214+priyankachanapati@users.noreply.github.com>
+Date:   Tue Dec 1 17:27:25 2026 +0530
+
+    Activity 5: same change made with OpenCode
+
+diff --git a/01-Code/fs-api/config.py b/01-Code/fs-api/config.py
+new file mode 100644
+index 0000000..5e21e22
+--- /dev/null
++++ b/01-Code/fs-api/config.py
+@@ -0,0 +1,11 @@
++import os
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class Settings:
++    app_name: str = "fs-api"
++
++
++def load_settings() -> Settings:
++    return Settings(app_name=os.environ.get("FS_API_NAME", "fs-api"))
+diff --git a/01-Code/fs-api/main.py b/01-Code/fs-api/main.py
+index b3d499b..502b6e5 100644
+--- a/01-Code/fs-api/main.py
++++ b/01-Code/fs-api/main.py
+@@ -1,5 +1,9 @@
+-def main():
+-    print("Hello from fs-api!")
++from config import load_settings
++from utils import build_greeting
++
++
++def main() -> None:
++    print(build_greeting(load_settings().app_name))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/01-Code/fs-api/utils.py b/01-Code/fs-api/utils.py
+new file mode 100644
+index 0000000..b947821
+--- /dev/null
++++ b/01-Code/fs-api/utils.py
+@@ -0,0 +1,2 @@
++def build_greeting(name: str) -> str:
++    return f"Hello from {name}!"
+> plan · big-pickle
+✗ git ls-files && git diff HEAD~1 HEAD --name-only failed
+Error: Permission denied: shell
+→ Read . 
+> plan · big-pickle
+→ Read pyproject.toml 
+→ Read .cursor/rules/python.mdc 
+→ Read README.md 
+✱ Glob "tests/**" 2 matches
+> plan · big-pickle
+→ Read tests/test_main.py 
+> plan · big-pickle
+$ git diff-tree --no-commit-id --name-only -r HEAD
+01-Code/fs-api/config.py
+01-Code/fs-api/main.py
+01-Code/fs-api/utils.py
+> plan · big-pickle
+## Review of `HEAD` (`e783765` — “Activity 5: same change made with OpenCode”)
+
+Changed files (from `git show HEAD` / `git diff-tree`): `config.py`, `main.py`, `utils.py` — all inside the allowed set. **No files were changed outside `config.py`, `utils.py`, and `main.py`.** No edits made.
+
+### Bugs / risks
+- **No functional bug found in the happy path.** With `FS_API_NAME` unset, `main()` still prints `Hello from fs-api!`, so the existing test and the stable-output convention hold.
+- **Duplicated default value:** `"fs-api"` appears twice in `config.py` — as the `Settings.app_name` default (line 8) and as the `os.environ.get` fallback (line 10). They can drift apart if one is changed later.
+- **Empty env value is accepted:** `FS_API_NAME=""` yields `Hello from !` rather than falling back to `fs-api`. If empty should mean “unset”, use `or "fs-api"` instead of a two-argument `get`.
+- **Top-level absolute imports** (`from config import …`, `from utils import …`) work for `uv run main.py` from the repo root and for pytest via `pythonpath = "."`, but the project is not installed as a package. Importing `main` from a different working directory would fail.
+- **Test brittleness:** `tests/test_main.py` assumes `FS_API_NAME` is unset. If it is set in the environment/CI, `test_main_prints_the_default_greeting` fails.
+
+### Missing type hints
+- All functions **in the changed files** are annotated: `load_settings() -> Settings`, `build_greeting(name: str) -> str`, `main() -> None`. The `Settings` fields are annotated too.
+- Untyped code remains in `tests/test_main.py:4`: `def test_main_prints_the_default_greeting(capsys):` has no annotation for `capsys` or the return value (e.g. `capsys: pytest.CaptureFixture[str]) -> None`).
+
+### Missing tests
+- No direct test of `build_greeting()` (including empty/odd names).
+- No test of `load_settings()` for either the default or the `FS_API_NAME` override.
+- No test that `main()` honours `FS_API_NAME` (and restores/clears the env var around the existing default-output test).
+
+If you want these findings turned into fixes, switch agents out of Plan mode and I can implement only the files you approve.
