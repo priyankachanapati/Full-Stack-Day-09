@@ -1,0 +1,229 @@
+$ opencode run --agent build --title lab-13-prompt-d 'Write the planned pytest tests in tests/: the tests listed in docs/plan.md, including create defaults, blank title, list, filter by status, by priority, combined, every valid transition, open to resolved rejected, every transition from closed rejected, unknown id. Use a fixed clock. Change no source file. If a test exposes a bug, report it.'
+
+> build · big-pickle
+I'll start by reading the project instructions, plan, and current source layout before writing anything—per the working rules, no code until I've confirmed the plan.
+→ Read AGENTS.md 
+→ Read docs/plan.md 
+✱ Glob "**/*" in . · 15 matches
+> build · big-pickle
+The plan is already approved and frozen, and it names the exact test files I'm allowed to create. I'll inspect the implementation and test config so the tests match the real API.
+→ Read src/ticket_service/errors.py 
+→ Read pyproject.toml 
+→ Read src/ticket_service/repository.py 
+→ Read src/ticket_service/service.py 
+→ Read src/ticket_service/models.py 
+→ Read /Users/vamsi/day9-opencode/02-Documentation/ai-usage-log.md 
+> build · big-pickle
+✗ git status --short && ls -la && which uv && uv --version failed
+Error: Permission denied: shell
+> build · big-pickle
+$ uv run pytest -q
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810
+  /Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810: PytestConfigWarning: No files were found in testpaths; consider removing or adjusting your testpaths configuration. Searching recursively from the current directory instead.
+    self.args, self.args_source = self._decide_args(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 warning in 0.00s
+> build · big-pickle
+$ git status --short
+?? ../../03-Evidence/41-lab-diff-models.png
+?? ../../03-Evidence/42-lab-diff-service.png
+?? ../../03-Evidence/lab/10-prompt-b.txt
+?? ../../03-Evidence/lab/11-prompt-c.txt
+?? ../../03-Evidence/lab/12-prompt-c-correction.txt
+> build · big-pickle
+The approved plan covers 20 service tests plus model/repository tests, and the implementation matches the planned API. I'll create only the four test files named in the plan.
+← Write tests/conftest.py
+Created file successfully: tests/conftest.py
+> build · big-pickle
+← Write tests/test_models.py
+Created file successfully: tests/test_models.py
+> build · big-pickle
+← Write tests/test_repository.py
+Created file successfully: tests/test_repository.py
+> build · big-pickle
+← Write tests/test_service.py
+Created file successfully: tests/test_service.py
+> build · big-pickle
+All planned tests are written. Now I'll run the required coverage gate and lint check.
+$ uv run ruff check .
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests/test_models.py:3:1
+  |
+1 |   """Enum and immutable dataclass behaviour."""
+2 |
+3 | / from dataclasses import FrozenInstanceError
+4 | | from datetime import datetime
+5 | |
+6 | | import pytest
+7 | |
+8 | | from conftest import make_ticket
+9 | | from ticket_service.models import Priority, Status
+  | |__________________________________________________^
+help: Organize imports
+  |
+6 | import pytest
+7 + from conftest import make_ticket
+8 |
+  - from conftest import make_ticket
+9 | from ticket_service.models import Priority, Status
+  |
+
+B010 [*] Do not call `setattr` with a constant attribute value. It is not any safer than normal property access.
+  --> tests/test_models.py:29:9
+   |
+27 |     ticket = make_ticket("t-1", now)
+28 |     with pytest.raises(FrozenInstanceError):
+29 |         setattr(ticket, "status", Status.CLOSED)
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Replace `setattr` with assignment
+   |
+28 |     with pytest.raises(FrozenInstanceError):
+   -         setattr(ticket, "status", Status.CLOSED)
+29 +         ticket.status = Status.CLOSED
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests/test_repository.py:3:1
+  |
+1 |   """In-memory repository behaviour."""
+2 |
+3 | / from dataclasses import replace
+4 | | from datetime import datetime
+5 | |
+6 | | from conftest import make_ticket
+7 | | from ticket_service.models import Status
+8 | | from ticket_service.repository import InMemoryTicketRepository
+  | |______________________________________________________________^
+help: Organize imports
+  |
+6 | from conftest import make_ticket
+7 +
+8 | from ticket_service.models import Status
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/test_service.py:3:1
+   |
+ 1 |   """Ticket service rules, exercised with a fixed clock and an injected store."""
+ 2 |
+ 3 | / from datetime import datetime, timedelta
+ 4 | |
+ 5 | | import pytest
+ 6 | |
+ 7 | | from conftest import FakeClock, make_ticket
+ 8 | | from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+ 9 | | from ticket_service.models import Priority, Status
+10 | | from ticket_service.repository import InMemoryTicketRepository
+11 | | from ticket_service.service import TicketService
+   | |________________________________________________^
+help: Organize imports
+  |
+5 | import pytest
+6 + from conftest import FakeClock, make_ticket
+7 |
+  - from conftest import FakeClock, make_ticket
+8 | from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+  |
+
+Found 4 errors.
+[*] 4 fixable with `--fix`.
+$ uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0
+collected 49 items
+
+tests/test_models.py ..                                                  [  4%]
+tests/test_repository.py ....                                            [ 12%]
+tests/test_service.py ...........................................        [100%]
+
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.16-final-0 _______________
+
+Name                               Stmts   Miss  Cover   Missing
+----------------------------------------------------------------
+src/ticket_service/__init__.py         0      0   100%
+src/ticket_service/errors.py          12      0   100%
+src/ticket_service/models.py          21      0   100%
+src/ticket_service/repository.py      14      0   100%
+src/ticket_service/service.py         52      0   100%
+----------------------------------------------------------------
+TOTAL                                 99      0   100%
+Required test coverage of 80% reached. Total coverage: 100.00%
+============================== 49 passed in 0.08s ==============================
+> build · big-pickle
+Tests pass (49/49, 100% coverage). Lint flagged import grouping and one `setattr` style issue; I'll fix those in the test files only.
+← Edit tests/test_models.py
+Index: tests/test_models.py
+===================================================================
+--- tests/test_models.py
++++ tests/test_models.py
+@@ -3,10 +3,10 @@
+ from dataclasses import FrozenInstanceError
+ from datetime import datetime
+ 
+ import pytest
+-
+ from conftest import make_ticket
++
+ from ticket_service.models import Priority, Status
+ 
+ 
+ def test_enum_values() -> None:
+
+> build · big-pickle
+← Edit tests/test_models.py
+Index: tests/test_models.py
+===================================================================
+--- tests/test_models.py
++++ tests/test_models.py
+@@ -25,5 +25,5 @@
+ 
+ def test_ticket_is_frozen(now: datetime) -> None:
+     ticket = make_ticket("t-1", now)
+     with pytest.raises(FrozenInstanceError):
+-        setattr(ticket, "status", Status.CLOSED)
++        ticket.status = Status.CLOSED
+
+> build · big-pickle
+← Edit tests/test_repository.py
+Index: tests/test_repository.py
+===================================================================
+--- tests/test_repository.py
++++ tests/test_repository.py
+@@ -3,8 +3,9 @@
+ from dataclasses import replace
+ from datetime import datetime
+ 
+ from conftest import make_ticket
++
+ from ticket_service.models import Status
+ from ticket_service.repository import InMemoryTicketRepository
+ 
+ 
+
+> build · big-pickle
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -2,10 +2,10 @@
+ 
+ from datetime import datetime, timedelta
+ 
+ import pytest
+-
+ from conftest import FakeClock, make_ticket
++
+ from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+ from ticket_service.models import Priority, Status
+ from ticket_service.repository import InMemoryTicketRepository
+ from ticket_service.service import TicketService
+
+> build · big-pickle

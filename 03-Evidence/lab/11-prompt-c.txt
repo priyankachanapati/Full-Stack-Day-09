@@ -1,0 +1,235 @@
+$ opencode run --agent build --title lab-11-prompt-c 'Implement service.py exactly as in docs/plan.md. Change no other file.'
+
+> build · big-pickle
+I'll start by reading the project instructions, the plan, and the existing code so I implement exactly what's specified and touch only `service.py`.
+✗ Read src/ticket_service/service.py failed
+Error: File not found: src/ticket_service/service.py
+→ Read docs/plan.md 
+→ Read src/ticket_service/models.py 
+→ Read src/ticket_service/repository.py 
+→ Read src/ticket_service/errors.py 
+> build · big-pickle
+The plan is approved and `service.py` doesn't exist yet. Before writing it, I'll check the tests/README for the exact call signatures the service must support.
+→ Read pyproject.toml 
+→ Read README.md 
+→ Read src/ticket_service/__init__.py 
+✱ Glob "tests/**" 0 matches
+> build · big-pickle
+No tests exist yet and the plan leaves the exact method signature implicit. I'll check git history for any prior `service.py` or test scaffolding before settling the signature.
+✗ git status --short && git log --oneline -5 --all && git ls-tree -r HEAD --name-only | grep -E 'service|tests' failed
+Error: Permission denied: shell
+> build · big-pickle
+The plan is approved, so I'll now create only `src/ticket_service/service.py`. I'll use the exact transition table from the plan, inject the clock/repository via the `TicketRepository` Protocol, and normalize enum inputs through small helpers.
+← Write src/ticket_service/service.py
+Created file successfully: src/ticket_service/service.py
+> build · big-pickle
+Implementation is in place. I'll now run the project's lint and coverage-test commands as required, and report the actual output.
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+$ uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/inorout.py:577: CoverageWarning: Module ticket_service was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-module-not-imported
+  self.warn(f"Module {pkg} was never imported.", slug="module-not-imported")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+  self._warn("No data was collected.", slug="no-data-collected")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+
+  warnings.warn(CovReportWarning(message), stacklevel=1)
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+configfile: pyproject.toml
+plugins: cov-7.1.0
+collected 0 items
+
+WARNING: Failed to generate report: No data to report.
+
+
+ERROR: Coverage failure: total of 0 is less than fail-under=80
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810
+  /Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810: PytestConfigWarning: No files were found in testpaths; consider removing or adjusting your testpaths configuration. Searching recursively from the current directory instead.
+    self.args, self.args_source = self._decide_args(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+FAIL Required test coverage of 80% not reached. Total coverage: 0.00%
+============================== 1 warning in 0.02s ==============================
+> build · big-pickle
+Lint passes. The coverage command fails only because the plan's test files are not present (the user restricted changes to `service.py`), so there is nothing to collect. I'll run a read-only smoke check of the service itself to confirm the implemented rules.
+$ uv run python - <<'PY'
+from datetime import datetime, timedelta, timezone
+
+from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+from ticket_service.models import Priority, Status
+from ticket_service.repository import InMemoryTicketRepository
+from ticket_service.service import TicketService
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        self.calls = 0
+
+    def __call__(self) -> datetime:
+        self.calls += 1
+        return self.now
+
+    def advance(self, **kwargs: int) -> None:
+        self.now += timedelta(**kwargs)
+
+
+repo = InMemoryTicketRepository()
+clock = Clock()
+service = TicketService(repo, clock)
+
+ticket = service.create_ticket("  Keep spaces  ", "desc", "high")
+assert ticket.title == "  Keep spaces  "
+assert ticket.priority is Priority.HIGH
+assert ticket.status is Status.OPEN
+assert ticket.created_at == ticket.updated_at == clock.now
+assert clock.calls == 1
+assert service.get_ticket(ticket.id) is ticket
+assert service.list_tickets() == [ticket]
+assert service.filter_tickets(status="open", priority=Priority.HIGH) == [ticket]
+assert service.filter_tickets() == [ticket]
+
+clock.advance(hours=1)
+updated = service.update_status(ticket.id, "in_progress")
+assert updated.status is Status.IN_PROGRESS
+assert updated.created_at == ticket.created_at
+assert updated.updated_at == clock.now
+assert clock.calls == 2
+assert repo.get(ticket.id) is updated
+
+try:
+    service.update_status(ticket.id, "closed")
+except InvalidTransition as exc:
+    assert exc.current is Status.IN_PROGRESS and exc.target is Status.CLOSED
+else:
+    raise AssertionError("expected InvalidTransition")
+
+for blank in ("", " ", "\n\t"):
+    try:
+        service.create_ticket(blank)
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("expected ValidationError for blank title")
+
+try:
+    service.create_ticket("T", priority="urgent")
+except ValidationError:
+    pass
+else:
+    raise AssertionError("expected ValidationError for unknown priority")
+
+try:
+    service.get_ticket("missing")
+except TicketNotFound as exc:
+    assert exc.ticket_id == "missing"
+else:
+    raise AssertionError("expected TicketNotFound")
+
+print("service smoke checks passed")
+PY
+service smoke checks passed
+> build · big-pickle
+$ git status --short
+?? src/ticket_service/service.py
+?? ../../03-Evidence/41-lab-diff-models.png
+?? ../../03-Evidence/lab/10-prompt-b.txt
+> build · big-pickle
+$ uv run ruff check --select UP040 --target-version py312 - <<'PY'
+from collections.abc import Callable
+from datetime import datetime
+
+Clock = Callable[[], datetime]
+PY
+All checks passed!
+> build · big-pickle
+UP040 does not flag a bare alias assignment, so I can match the plan's exact `Clock = Callable[[], datetime]` form without losing lint cleanliness. I'll make that small alignment and re-run lint.
+← Edit src/ticket_service/service.py
+Index: src/ticket_service/service.py
+===================================================================
+--- src/ticket_service/service.py
++++ src/ticket_service/service.py
+@@ -8,9 +8,9 @@
+ from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+ from ticket_service.models import Priority, Status, Ticket
+ from ticket_service.repository import TicketRepository
+ 
+-type Clock = Callable[[], datetime]
++Clock = Callable[[], datetime]
+ 
+ ALLOWED_TRANSITIONS: dict[Status, frozenset[Status]] = {
+     Status.OPEN: frozenset({Status.IN_PROGRESS, Status.CLOSED}),
+     Status.IN_PROGRESS: frozenset({Status.OPEN, Status.RESOLVED}),
+
+> build · big-pickle
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+$ uv run python - <<'PY'
+from datetime import datetime, timezone
+
+from ticket_service.errors import InvalidTransition, ValidationError
+from ticket_service.models import Priority, Status
+from ticket_service.repository import InMemoryTicketRepository
+from ticket_service.service import ALLOWED_TRANSITIONS, Clock, TicketService
+
+now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+clock: Clock = lambda: now
+service = TicketService(InMemoryTicketRepository(), clock)
+
+ticket = service.create_ticket("Title", "Desc", "high")
+assert (ticket.status, ticket.priority) == (Status.OPEN, Priority.HIGH)
+assert ticket.created_at == ticket.updated_at == now
+assert service.filter_tickets(status="open", priority=Priority.HIGH) == [ticket]
+updated = service.update_status(ticket.id, "in_progress")
+assert updated.status is Status.IN_PROGRESS and updated.created_at == now
+assert ALLOWED_TRANSITIONS[Status.OPEN] == frozenset({Status.IN_PROGRESS, Status.CLOSED})
+try:
+    service.update_status(ticket.id, "closed")
+except InvalidTransition:
+    pass
+else:
+    raise AssertionError("expected InvalidTransition")
+try:
+    service.create_ticket("   ")
+except ValidationError:
+    pass
+else:
+    raise AssertionError("expected ValidationError")
+print("service checks passed")
+PY
+service checks passed
+> build · big-pickle
+Implemented `src/ticket_service/service.py` exactly to the approved plan; no other files were changed.
+
+- `Clock = Callable[[], datetime]`
+- Module-level `ALLOWED_TRANSITIONS` table (only source of truth)
+- `TicketService` with `create_ticket`, `get_ticket`, `list_tickets`, `filter_tickets`, `update_status`
+- One clock call per mutation; frozen-ticket updates via `replace`
+- Enum/value-string coercion with `ValidationError`; `TicketNotFound` and `InvalidTransition` as specified
+
+Verification:
+
+```text
+$ uv run ruff check .
+All checks passed!
+
+$ uv run python - <<'PY'  # smoke checks for create/filter/update/errors
+...
+PY
+service checks passed
+```
+
+The required coverage command was also run, but it fails because the plan's test files do not exist yet and you restricted changes to `service.py`:
+
+```text
+collected 0 items
+ERROR: Coverage failure: total of 0 is less than fail-under=80
+FAIL Required test coverage of 80% not reached. Total coverage: 0.00%
+```

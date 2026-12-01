@@ -1,0 +1,289 @@
+$ opencode run --agent build --title lab-f2 'Add or extend tests only, no source files and do not weaken existing tests: add() rejects a duplicate id; save() rejects an unknown id; a zero-width-only title is rejected; missing ticket with invalid status raises TicketNotFound; ALLOWED_TRANSITIONS cannot be modified; filter_tickets accepts valid strings for status and priority; the timestamp-only update test also checks id, title, description and priority are unchanged; rejected priority on create leaves the clock uncalled. Run uv run pytest and uv run ruff check .'
+
+> build · big-pickle
+✗ find . -type f -not -path './.venv/*' -not -path './.git/*' | sort failed
+Error: Permission denied: shell
+> build · big-pickle
+✱ Glob "**/*" in . · 23 matches
+✱ Glob "**/*.py" in . · 9 matches
+> build · big-pickle
+→ Read src/ticket_service/models.py 
+→ Read tests/conftest.py 
+→ Read tests/test_models.py 
+→ Read src/ticket_service/repository.py 
+→ Read src/ticket_service/errors.py 
+→ Read src/ticket_service/service.py 
+→ Read tests/test_repository.py 
+→ Read tests/test_service.py 
+> build · big-pickle
+I have the source and current tests. I'll extend only the test files to cover each listed case, then run the checks.
+← Edit tests/test_repository.py
+Index: tests/test_repository.py
+===================================================================
+--- tests/test_repository.py
++++ tests/test_repository.py
+@@ -2,10 +2,12 @@
+ 
+ from dataclasses import replace
+ from datetime import datetime
+ 
++import pytest
+ from conftest import make_ticket
+ 
++from ticket_service.errors import TicketNotFound, ValidationError
+ from ticket_service.models import Status
+ from ticket_service.repository import InMemoryTicketRepository
+ 
+ 
+
+> build · big-pickle
+← Edit tests/test_repository.py
+Index: tests/test_repository.py
+===================================================================
+--- tests/test_repository.py
++++ tests/test_repository.py
+@@ -19,8 +19,29 @@
+ 
+     assert repository.get("t-1") is ticket
+ 
+ 
++def test_repository_add_rejects_duplicate_id(now: datetime) -> None:
++    repository = InMemoryTicketRepository()
++    ticket = make_ticket("t-1", now)
++    repository.add(ticket)
++
++    with pytest.raises(ValidationError):
++        repository.add(make_ticket("t-1", now, title="Duplicate"))
++
++    assert repository.get("t-1") is ticket
++
++
++def test_repository_save_rejects_unknown_id(now: datetime) -> None:
++    repository = InMemoryTicketRepository()
++
++    with pytest.raises(TicketNotFound) as exc_info:
++        repository.save(make_ticket("missing", now))
++
++    assert exc_info.value.ticket_id == "missing"
++    assert repository.list_all() == []
++
++
+ def test_repository_get_missing_returns_none() -> None:
+     assert InMemoryTicketRepository().get("missing") is None
+ 
+ 
+
+> build · big-pickle
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -7,9 +7,9 @@
+ 
+ from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+ from ticket_service.models import Priority, Status
+ from ticket_service.repository import InMemoryTicketRepository
+-from ticket_service.service import TicketService
++from ticket_service.service import ALLOWED_TRANSITIONS, TicketService
+ 
+ 
+ def test_create_ticket_sets_defaults(
+     service: TicketService,
+
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -35,9 +35,9 @@
+ ) -> None:
+     assert service.create_ticket("Fix login", "", priority).priority is Priority.HIGH
+ 
+ 
+-@pytest.mark.parametrize("title", ["", " ", "\n\t"])
++@pytest.mark.parametrize("title", ["", " ", "\n\t", "\u200b", "\ufeff", "\u200d"])
+ def test_create_ticket_rejects_blank_title(
+     service: TicketService,
+     repository: InMemoryTicketRepository,
+     clock: FakeClock,
+
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -50,14 +50,17 @@
+     assert clock.calls == 0
+ 
+ 
+ def test_create_ticket_rejects_unknown_priority(
+-    service: TicketService, repository: InMemoryTicketRepository
++    service: TicketService,
++    repository: InMemoryTicketRepository,
++    clock: FakeClock,
+ ) -> None:
+     with pytest.raises(ValidationError):
+         service.create_ticket("Fix login", "", "urgent")
+ 
+     assert repository.list_all() == []
++    assert clock.calls == 0
+ 
+ 
+ def test_create_ticket_is_persisted(
+     service: TicketService, repository: InMemoryTicketRepository
+
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -197,8 +197,21 @@
+     with pytest.raises(ValidationError):
+         service.filter_tickets(**filters)
+ 
+ 
++def test_filter_accepts_valid_status_and_priority_strings(
++    repository: InMemoryTicketRepository, service: TicketService, now: datetime
++) -> None:
++    match = make_ticket("match", now, status=Status.OPEN, priority=Priority.HIGH)
++    other = make_ticket("other", now, status=Status.CLOSED, priority=Priority.LOW)
++    repository.add(match)
++    repository.add(other)
++
++    assert service.filter_tickets(status="open") == [match]
++    assert service.filter_tickets(priority="high") == [match]
++    assert service.filter_tickets(status="open", priority="high") == [match]
++
++
+ @pytest.mark.parametrize(
+     ("current", "target"),
+     [
+         (Status.OPEN, Status.IN_PROGRESS),
+
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -286,8 +286,18 @@
+     assert exc_info.value.ticket_id == "missing"
+     assert clock.calls == 0
+ 
+ 
++def test_update_status_missing_ticket_with_invalid_status_raises_not_found(
++    service: TicketService, clock: FakeClock
++) -> None:
++    with pytest.raises(TicketNotFound) as exc_info:
++        service.update_status("missing", "bogus")
++
++    assert exc_info.value.ticket_id == "missing"
++    assert clock.calls == 0
++
++
+ def test_update_status_rejects_unknown_status(
+     repository: InMemoryTicketRepository,
+     service: TicketService,
+     clock: FakeClock,
+
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -325,13 +325,24 @@
+ 
+     updated = service.update_status(ticket.id, Status.IN_PROGRESS)
+ 
+     assert clock.calls == 1
++    assert updated.id == ticket.id
++    assert updated.title == ticket.title
++    assert updated.description == ticket.description
++    assert updated.priority == ticket.priority
+     assert updated.created_at == now
+     assert updated.updated_at == now + timedelta(minutes=5)
+     assert repository.get(ticket.id) == updated
+ 
+ 
++def test_allowed_transitions_cannot_be_modified() -> None:
++    with pytest.raises(TypeError):
++        ALLOWED_TRANSITIONS[Status.OPEN] = frozenset({Status.CLOSED})
++
++    assert Status.IN_PROGRESS not in ALLOWED_TRANSITIONS[Status.CLOSED]
++
++
+ def test_update_status_accepts_status_value_string(
+     repository: InMemoryTicketRepository, service: TicketService, now: datetime
+ ) -> None:
+     repository.add(make_ticket("t-1", now))
+
+> build · big-pickle
+→ Read tests/test_service.py [offset=35, limit=40]
+→ Read tests/test_service.py [offset=185, limit=50]
+→ Read tests/test_service.py [offset=290, limit=60]
+→ Read tests/test_repository.py 
+> build · big-pickle
+← Edit tests/test_service.py
+Index: tests/test_service.py
+===================================================================
+--- tests/test_service.py
++++ tests/test_service.py
+@@ -335,12 +335,14 @@
+     assert repository.get(ticket.id) == updated
+ 
+ 
+ def test_allowed_transitions_cannot_be_modified() -> None:
++    original = ALLOWED_TRANSITIONS[Status.OPEN]
++
+     with pytest.raises(TypeError):
+         ALLOWED_TRANSITIONS[Status.OPEN] = frozenset({Status.CLOSED})
+ 
+-    assert Status.IN_PROGRESS not in ALLOWED_TRANSITIONS[Status.CLOSED]
++    assert ALLOWED_TRANSITIONS[Status.OPEN] is original
+ 
+ 
+ def test_update_status_accepts_status_value_string(
+     repository: InMemoryTicketRepository, service: TicketService, now: datetime
+
+> build · big-pickle
+$ uv run pytest
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0
+collected 57 items
+
+tests/test_models.py ..                                                  [  3%]
+tests/test_repository.py ......                                          [ 14%]
+tests/test_service.py .................................................  [100%]
+
+============================== 57 passed in 0.04s ==============================
+> build · big-pickle
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+Extended tests only — no source files changed.
+
+`tests/test_repository.py`
+- `add()` rejects a duplicate id and keeps the original.
+- `save()` rejects an unknown id with `TicketNotFound`.
+
+`tests/test_service.py`
+- Added zero-width-only titles (`\u200b`, `\ufeff`, `\u200d`) to the blank-title rejection cases.
+- Confirmed a rejected priority on create leaves the clock uncalled.
+- Added filter checks for valid `"open"` / `"high"` string arguments.
+- Added missing-ticket with invalid status raising `TicketNotFound`.
+- Added `ALLOWED_TRANSITIONS` immutability check.
+- Extended the timestamp-only update test to assert `id`, `title`, `description`, and `priority` are unchanged.
+
+Checks:
+
+```text
+uv run pytest
+57 passed in 0.04s
+
+uv run ruff check .
+All checks passed!
+```

@@ -1,0 +1,47 @@
+$ opencode run --agent plan --title lab-e 'Review src/ and tests/ for edge cases. Number each suggestion, say why it matters, change nothing.'
+
+> plan · big-pickle
+I’ll inspect the implementation and tests read-only, then report numbered edge-case findings with their impact.
+✱ Glob "tests/**/*.py" in . · 4 matches
+✱ Glob "src/**/*.py" in . · 5 matches
+✱ Glob "*.toml" in . · 1 match
+> plan · big-pickle
+→ Read src/ticket_service/models.py 
+→ Read src/ticket_service/repository.py 
+→ Read pyproject.toml 
+→ Read src/ticket_service/errors.py 
+→ Read src/ticket_service/__init__.py 
+→ Read src/ticket_service/service.py 
+> plan · big-pickle
+→ Read tests/test_models.py 
+→ Read tests/conftest.py 
+→ Read tests/test_repository.py 
+→ Read tests/test_service.py 
+> plan · big-pickle
+Reviewed `src/` and `tests/` read-only. **No files were changed.**
+
+1. **`InMemoryTicketRepository.save()` is an upsert** (`repository.py:38-40`). The docstring says it replaces a ticket “if present,” but an unknown ID is silently inserted. This matters because a lost update or stale ID can create unexpected state instead of failing; either reject unknown IDs or document and test upsert behavior.
+
+2. **`add()` silently overwrites duplicate IDs** (`repository.py:26-28`). Since `create_ticket()` relies on generated UUIDs (`service.py:58`, `service.py:66`), an ID collision would replace another ticket rather than surface an error. Decide whether duplicate IDs should be rejected and test that behavior.
+
+3. **An invalid stored `status` causes `KeyError` during `update_status()`** (`service.py:99`). Only the requested target is coerced; if a ticket was seeded with an invalid status, `ALLOWED_TRANSITIONS[ticket.status]` fails with a non-domain exception. This matters because `Ticket` and the repository do not enforce enum values at runtime.
+
+4. **Non-string titles raise `AttributeError`, not `ValidationError`** (`service.py:52`). `title.strip()` assumes a string. Even though the signature says `str`, runtime callers could pass `None` or another type and bypass the service’s declared error contract.
+
+5. **Blank-title coverage is limited to ordinary whitespace** (`tests/test_service.py:39`). Characters such as zero-width space U+200B are not removed by `str.strip()`. This matters if the domain intends to reject all visually blank titles; the rule needs an explicit boundary and test.
+
+6. **Clock monotonicity is assumed but not enforced** (`service.py:102`). A backwards clock can produce `updated_at < created_at`, and a repeated timestamp can leave `updated_at` unchanged after a valid transition. Tests only use a forward-moving `FakeClock`, so audit-order invariants are unverified.
+
+7. **Error precedence is untested when the ticket is missing and the target status is invalid** (`service.py:97-98`). The current behavior is `TicketNotFound` because lookup happens before coercion. This matters for API clients that need predictable validation-versus-not-found behavior; the intended precedence should be explicit and tested.
+
+8. **`ALLOWED_TRANSITIONS` is a public mutable module-level dict** (`service.py:14-19`). Any caller can alter it globally, changing the rules for every service instance. This matters because domain rules should not be accidentally mutable; consider making it private or an immutable mapping.
+
+9. **Valid string filters are not tested directly.** Filter tests use enum members (`tests/test_service.py:101-150`), while string values are only tested as invalid inputs (`tests/test_service.py:187-195`). This leaves the normal string-coercion path for filters without direct regression coverage.
+
+10. **No filter test asserts an empty match result.** `filter_tickets()` has tests for all matches, individual matches, and combined matches, but not a combination matching zero tickets. This matters because the no-match contract should be explicitly `[]`, not an exception or unintended fallback.
+
+11. **`test_update_status_updates_timestamp_only` does not verify that non-timestamp fields are unchanged** (`tests/test_service.py:290-305`). It checks `created_at` and `updated_at`, but not `id`, `title`, `description`, or `priority`. The test name promises stronger preservation than it actually proves.
+
+12. **Invalid-priority creation does not assert that the clock is untouched** (`tests/test_service.py:53-60`). The blank-title test does assert `clock.calls == 0` (`tests/test_service.py:46-50`). This matters because validation failures should consistently have no side effects before persistence.
+
+13. **Repository ordering after replacement is untested.** The current dict-based implementation preserves a ticket’s original insertion position when `save()` replaces it. If listing order is part of the contract, a test should lock in that a status update does not move the ticket to the end.

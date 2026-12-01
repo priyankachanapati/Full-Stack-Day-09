@@ -1,0 +1,97 @@
+$ opencode run --agent build --title lab-12-prompt-c-correction 'In service.py, create_ticket must take description as a required argument, as in docs/plan.md: create_ticket(title, description, priority=Priority.MEDIUM). Remove the default. Change nothing else.'
+
+> build · big-pickle
+I'll start by reading the relevant files and project instructions before making any changes.
+→ Read AGENTS.md 
+→ Read src/ticket_service/service.py 
+→ Read docs/plan.md 
+> build · big-pickle
+Let me check the tests and repository state before editing, since making `description` required could affect existing call sites.
+✗ git status --short && git log --oneline -5 failed
+Error: Permission denied: shell
+✱ Grep "create_ticket\(" in . · 1 match
+> build · big-pickle
+The grep found only the definition, so let me look at the actual test files and directory layout to understand call sites.
+→ Read . 
+> build · big-pickle
+There are currently no test files in this project (only `src/`, `docs/`, and config), and the only `create_ticket` reference is the definition itself. The approved plan in `docs/plan.md` is already in place, and your instruction is a single, precisely-specified change, so I'll apply it directly.
+← Edit src/ticket_service/service.py
+Index: src/ticket_service/service.py
+===================================================================
+--- src/ticket_service/service.py
++++ src/ticket_service/service.py
+@@ -44,9 +44,9 @@
+ 
+     def create_ticket(
+         self,
+         title: str,
+-        description: str = "",
++        description: str,
+         priority: Priority | str = Priority.MEDIUM,
+     ) -> Ticket:
+         """Create and persist a new open ticket with a single clock read."""
+         if not title.strip():
+
+> build · big-pickle
+The edit is applied. Now let me verify it and run the required checks.
+→ Read src/ticket_service/service.py [offset=45, limit=10]
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+Lint passes. Now the test/coverage command.
+$ uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/inorout.py:577: CoverageWarning: Module ticket_service was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-module-not-imported
+  self.warn(f"Module {pkg} was never imported.", slug="module-not-imported")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+  self._warn("No data was collected.", slug="no-data-collected")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+
+  warnings.warn(CovReportWarning(message), stacklevel=1)
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+configfile: pyproject.toml
+plugins: cov-7.1.0
+collected 0 items
+
+WARNING: Failed to generate report: No data to report.
+
+
+ERROR: Coverage failure: total of 0 is less than fail-under=80
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810
+  /Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810: PytestConfigWarning: No files were found in testpaths; consider removing or adjusting your testpaths configuration. Searching recursively from the current directory instead.
+    self.args, self.args_source = self._decide_args(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+FAIL Required test coverage of 80% not reached. Total coverage: 0.00%
+============================== 1 warning in 0.01s ==============================
+> build · big-pickle
+The coverage gate fails for a pre-existing reason: this project has **no test files yet** (0 items collected, 0% coverage), which the root `AGENTS.md` explicitly notes. That's unrelated to my change, and per "change nothing else" I won't add or modify tests. Let me do a final sanity check of the signature itself.
+$ uv run python -c "import inspect; from ticket_service.service import TicketService; print(inspect.signature(TicketService.create_ticket))"
+(self, title: str, description: str, priority: ticket_service.models.Priority | str = <Priority.MEDIUM: 'medium'>) -> ticket_service.models.Ticket
+> build · big-pickle
+Done. One line changed in `src/ticket_service/service.py:48`:
+
+```python
+def create_ticket(
+    self,
+    title: str,
+    description: str,              # was: description: str = ""
+    priority: Priority | str = Priority.MEDIUM,
+) -> Ticket:
+```
+
+`description` is now required; the `priority` default is untouched, and nothing else was modified. Verified signature:
+
+```
+(self, title: str, description: str, priority: ... = <Priority.MEDIUM: 'medium'>) -> ...Ticket
+```
+
+Checks:
+- `uv run ruff check .` → `All checks passed!`
+- `uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80` → **fails** (exit 1): `collected 0 items`, `Total coverage: 0.00%`. This is pre-existing — there are no test files in the project yet (as the root `AGENTS.md` notes), and it's unrelated to this change. I did not add or alter tests per "change nothing else."
+
+One note: the root `AGENTS.md` asks agents to record AI usage in `02-Documentation/ai-usage-log.md`, but I left that file untouched to honor your "change nothing else" constraint. Let me know if you'd like that entry added.

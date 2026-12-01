@@ -1,0 +1,105 @@
+$ opencode run --agent build --title lab-10-prompt-b 'Implement models.py, errors.py and repository.py exactly as in docs/plan.md. Change no other file.'
+
+> build · big-pickle
+I'll start by reading the project instructions and the plan before making any changes.
+→ Read AGENTS.md 
+→ Read docs/plan.md 
+> build · big-pickle
+The plan is already marked approved. Let me inspect the current scaffold before editing.
+✗ find . -type f -not -path './.venv/*' -not -path './.git/*' -not -path './.pytest_cache/*' -not -path './__pycache__/*' | sort failed
+Error: Permission denied: shell
+→ Read pyproject.toml 
+> build · big-pickle
+✱ Glob "**/*" in . · 6 matches
+> build · big-pickle
+Scaffold has only `__init__.py`; the three target files don't exist yet. I'll create exactly those, following the approved plan and project conventions.
+← Write src/ticket_service/models.py
+Created file successfully: src/ticket_service/models.py
+> build · big-pickle
+← Write src/ticket_service/errors.py
+Created file successfully: src/ticket_service/errors.py
+> build · big-pickle
+← Write src/ticket_service/repository.py
+Created file successfully: src/ticket_service/repository.py
+> build · big-pickle
+Now I'll run the required verification commands. Note `tests/` doesn't exist yet and I was told to change no other file, so the coverage gate is expected to fail for "no tests ran" — I'll report that honestly.
+$ uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+   Building ticket-service @ file:///Users/vamsi/day9-opencode/01-Code/ticket-service
+      Built ticket-service @ file:///Users/vamsi/day9-opencode/01-Code/ticket-service
+Installed 9 packages in 20ms
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/inorout.py:577: CoverageWarning: Module ticket_service was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-module-not-imported
+  self.warn(f"Module {pkg} was never imported.", slug="module-not-imported")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+  self._warn("No data was collected.", slug="no-data-collected")
+/Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+
+  warnings.warn(CovReportWarning(message), stacklevel=1)
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vamsi/day9-opencode/01-Code/ticket-service
+configfile: pyproject.toml
+plugins: cov-7.1.0
+collected 0 items
+
+WARNING: Failed to generate report: No data to report.
+
+
+ERROR: Coverage failure: total of 0 is less than fail-under=80
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810
+  /Users/vamsi/day9-opencode/01-Code/ticket-service/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py:1810: PytestConfigWarning: No files were found in testpaths; consider removing or adjusting your testpaths configuration. Searching recursively from the current directory instead.
+    self.args, self.args_source = self._decide_args(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+FAIL Required test coverage of 80% not reached. Total coverage: 0.00%
+============================== 1 warning in 0.01s ==============================
+> build · big-pickle
+$ uv run ruff check .
+All checks passed!
+> build · big-pickle
+$ uv run python -c "
+from datetime import UTC, datetime, timedelta
+from ticket_service.errors import InvalidTransition, TicketNotFound, ValidationError
+from ticket_service.models import Priority, Status, Ticket
+from ticket_service.repository import InMemoryTicketRepository, TicketRepository
+
+now = datetime(2026, 12, 1, tzinfo=UTC)
+t = Ticket('t1', 'Title', '', Priority.HIGH, Status.OPEN, now, now)
+repo = InMemoryTicketRepository()
+repo.add(t)
+assert repo.get('t1') is t
+assert repo.get('missing') is None
+assert repo.list_all() == [t]
+repo.save(Ticket('t1', 'New', '', Priority.HIGH, Status.IN_PROGRESS, now, now + timedelta(minutes=1)))
+assert repo.get('t1').title == 'New'
+assert t.title == 'Title'
+assert Status('open') == Status.OPEN and Priority('high') == Priority.HIGH
+assert str(TicketNotFound('nope')) == \"Ticket 'nope' not found\"
+assert 'open' in str(InvalidTransition(Status.OPEN, Status.CLOSED)) and 'closed' in str(InvalidTransition(Status.OPEN, Status.CLOSED))
+print('runtime smoke checks passed')
+"
+runtime smoke checks passed
+> build · big-pickle
+$ git status --short
+?? src/ticket_service/errors.py
+?? src/ticket_service/models.py
+?? src/ticket_service/repository.py
+> build · big-pickle
+Implemented exactly the three files from the approved `docs/plan.md`:
+
+- `src/ticket_service/models.py` — `Status` and `Priority` as `StrEnum`, frozen/slotted `Ticket` with the seven specified fields.
+- `src/ticket_service/errors.py` — `TicketError`, `TicketNotFound` (with `ticket_id` and exact message), `InvalidTransition` (with `current`/`target`), `ValidationError`.
+- `src/ticket_service/repository.py` — `TicketRepository` Protocol and `InMemoryTicketRepository` using an insertion-ordered `dict`, returning a fresh list from `list_all`.
+
+`git status --short` confirms only those three files were added.
+
+Verification output:
+- `uv run ruff check .` → **All checks passed!**
+- `uv run pytest --cov=ticket_service --cov-report=term-missing --cov-fail-under=80` → **failed as expected**: `collected 0 items`, `Coverage failure: total of 0 is less than fail-under=80`. The plan's test files are out of scope under your "change no other file" constraint, so no tests exist to import the modules.
+- Additional runtime smoke check (imports, enum coercion, repository add/get/save/list, frozen ticket, error messages) → **passed**.
+
+I did not update `02-Documentation/ai-usage-log.md`, since that would violate your no-other-files instruction.
