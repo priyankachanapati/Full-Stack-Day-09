@@ -1,0 +1,16 @@
+.DS_Store
+**/.venv/
+**/.env
+**/.env.*
+!**/.env.example
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+*.pyc
+# private or planning notes, kept local
+02-Documentation/*execution-plan.md
+02-Documentation/*learner-runbook.md
+02-Documentation/*assignment-brief.md
+**/baseline*

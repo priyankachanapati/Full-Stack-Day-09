@@ -1,0 +1,39 @@
+$ uv init fs-api --python 3.12 --no-package --author-from none
+Initialized project `fs-api` at `/Users/vamsi/Documents/Full-Stack-Training/Day-09-FS01/01-Code/fs-api`
+
+$ uv add fastapi uvicorn
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+Resolved 15 packages in 3ms
+Installed 14 packages in 7ms
+ + annotated-doc==0.0.7
+ + annotated-types==0.8.0
+ + anyio==4.16.0
+ + click==8.5.1
+ + fastapi==0.165.0
+ + h11==0.16.0
+ + idna==3.20
+ + opentelemetry-api==1.45.2
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + starlette==1.10.0
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.5
+ + uvicorn==0.55.0
+
+$ uv add --dev pytest ruff
+Resolved 22 packages in 402ms
+Installed 6 packages in 14ms
+ + iniconfig==2.3.1
+ + packaging==26.4
+ + pluggy==1.7.0
+ + pygments==2.21.0
+ + pytest==9.2.0
+ + ruff==0.17.6
+
+$ uv run main.py
+Hello from fs-api!
+
+$ uv run python --version
+Python 3.12.16
+
